@@ -4,3 +4,5 @@ services:
     command: ["node", "--watch", "src/server.js"]
     volumes:
       - ./backend/src:/app/src:ro
+    ports:
+      - "3000:3000"
