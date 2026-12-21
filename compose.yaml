@@ -5,7 +5,8 @@ services:
     build: ./backend
     init: true
     environment:
-      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB_NAME}?authSource=admin
+      # MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB_NAME}?authSource=admin
+      MONGO_URI: mongodb://${MONGO_APP_USERNAME}:${MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DB_NAME}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set}
     depends_on:
       mongo:
@@ -45,8 +46,12 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_DB_NAME: ${MONGO_DB_NAME}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?MONGO_APP_PASSWORD is not set}
     volumes:
       - mongo-data:/data/db
+      - ./mongo/init:/docker-entrypoint-initdb.d:ro
     # tmpfs prevents Docker from creating an orphan anonymous volume on every recreate
     tmpfs:
       - /data/configdb
