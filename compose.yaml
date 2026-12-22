@@ -4,9 +4,15 @@ services:
   backend:
     build: ./backend
     init: true
+    secrets:
+      - mongo_app_password
+      - jwt_secret
     environment:
-      MONGO_URI: mongodb://${MONGO_ROOT_USERNAME}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGO_DB_NAME}?authSource=admin
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is not set}
+      MONGO_HOST: mongo:27017
+      MONGO_DB_NAME: ${MONGO_DB_NAME}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD_FILE: /run/secrets/mongo_app_password
+      JWT_SECRET_FILE: /run/secrets/jwt_secret
     depends_on:
       mongo:
         condition: service_healthy
@@ -28,12 +34,12 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "80:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:80:8080"
     depends_on:
       backend:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -42,11 +48,18 @@ services:
 
   mongo:
     image: mongo:8.0
+    secrets:
+      - mongo_root_password
+      - mongo_app_password
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_ROOT_PASSWORD_FILE: /run/secrets/mongo_root_password
+      MONGO_DB_NAME: ${MONGO_DB_NAME}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME}
+      MONGO_APP_PASSWORD_FILE: /run/secrets/mongo_app_password
     volumes:
       - mongo-data:/data/db
+      - ./mongo/init:/docker-entrypoint-initdb.d:ro
     # tmpfs prevents Docker from creating an orphan anonymous volume on every recreate
     tmpfs:
       - /data/configdb
@@ -62,3 +75,11 @@ services:
 
 volumes:
   mongo-data:
+
+secrets:
+  mongo_root_password:
+    file: ./secrets/mongo_root_password.txt
+  mongo_app_password:
+    file: ./secrets/mongo_app_password.txt
+  jwt_secret:
+    file: ./secrets/jwt_secret.txt
