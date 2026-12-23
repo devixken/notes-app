@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lint backend Dockerfile
+        run: docker run --rm -i hadolint/hadolint < backend/Dockerfile
+
+      - name: Lint frontend Dockerfile
+        run: docker run --rm -i hadolint/hadolint < frontend/Dockerfile
